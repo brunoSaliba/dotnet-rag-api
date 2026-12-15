@@ -2,7 +2,7 @@
 
 # ---- build: SDK completo, só existe durante o build ----
 # Tag + digest: build reprodutível; o Dependabot propõe atualizações do digest. SDK alinhado ao global.json.
-FROM mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:8e275ae10c1e25bad09a33afd15ae38a96fb8c7b7183b3a158a35d58e4dd46da AS build
 WORKDIR /src
 
 # Restore em camada separada: só reexecuta quando dependências mudam.
