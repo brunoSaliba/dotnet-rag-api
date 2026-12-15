@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "checkpoint": "001-checkpoint",
+  "task_id": "FEAT-003",
+  "created_at": "2026-12-13T15:56:58+00:00",
+  "agent": "claude-code",
+  "phase": "implementation",
+  "current_unit": null,
+  "next_action": null,
+  "summary": null,
+  "completed": [],
+  "in_progress": [],
+  "decisions": [],
+  "known_issues": [],
+  "verification": [],
+  "workflow_snapshot": {
+    "gates": {
+      "definition": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "plan": {
+        "status": "approved",
+        "approved_by": "Bruno Saliba",
+        "approved_at": "2026-12-13T15:39:45+00:00"
+      },
+      "security": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "production": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    "status": {
+      "product": "not_required",
+      "specification": "not_required",
+      "architecture": "not_required",
+      "artifact_review": "completed",
+      "threat_model": "completed",
+      "planning": "completed",
+      "implementation": "pending",
+      "testing": "pending",
+      "verification": "not_required",
+      "code_review": "pending",
+      "security_review": "pending",
+      "retrospective": "not_required",
+      "production_plan": "not_required",
+      "production_verification": "not_required"
+    },
+    "repo_write_scope": [
+      "src/**",
+      "tests/**",
+      "Directory.Packages.props",
+      "docker-compose.yml",
+      ".memory-bank/**",
+      ".tasks/FEAT-003-upload-de-pdf-e-extra-o-de-texto-por-p-gina/**"
+    ],
+    "external_actions_allowed": [],
+    "blocked": false,
+    "block_reason": null
+  },
+  "git": {
+    "git_available": true,
+    "branch": "feature/FEAT-003-upload-extracao-pdf",
+    "head": "5a1a1e2775fa5bbad5f6f2b8bc1d3d6518266d45",
+    "working_tree": "dirty",
+    "changed_files": [
+      ".memory-bank/system/architecture.md",
+      ".tasks/FEAT-003-upload-de-pdf-e-extra-o-de-texto-por-p-gina/plan.md",
+      ".tasks/FEAT-003-upload-de-pdf-e-extra-o-de-texto-por-p-gina/review.md",
+      "docker-compose.yml",
+      "src/RagApi.Infrastructure/Pdf/Worker/PdfWorker.cs",
+      "src/RagApi.Infrastructure/Pdf/Worker/PdfWorkerProtocol.cs",
+      "src/RagApi.Infrastructure/Pdf/Worker/ProcessPdfTextExtractor.cs",
+      "tests/RagApi.FakePdfWorker/Program.cs",
+      "tests/RagApi.IntegrationTests/Documents/PdfWorkerIsolationTests.cs",
+      "tests/RagApi.IntegrationTests/Pdf/PdfWorkerProtocolTests.cs"
+    ],
+    "untracked_files": [],
+    "working_tree_fingerprint": "e72d08fac9b458362cad50379714b1cbd52942d6d7b1c64e6c05547fd082b61e"
+  }
+}

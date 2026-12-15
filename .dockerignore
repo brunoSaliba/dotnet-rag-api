@@ -1,0 +1,46 @@
+# Atenção: um Dockerfile.dockerignore teria precedência sobre este arquivo; não crie um.
+# Lista de permissão (FEAT-009, I21): tudo fica fora do contexto de build, exceto o que o Dockerfile copia.
+# A última regra que casa vence: 1) `*` exclui a raiz; 2) `!` reabre o necessário; 3) `**/` re-exclui dentro do reaberto.
+# Arquivo novo que o Dockerfile passe a copiar precisa ser liberado aqui (o COPY falha alto se faltar).
+*
+
+!global.json
+!NuGet.config
+!Directory.Build.props
+!Directory.Packages.props
+!src
+
+# Dentro de src/ também é lista de permissão, por tipo de arquivo (pega variações de caixa como .ENV, Secrets/, X.PEM).
+src/**
+!src/**/*.cs
+!src/**/*.csproj
+!src/**/packages.lock.json
+!src/**/appsettings.json
+!src/**/appsettings.Development.json
+
+# Artefatos de build dentro de src/
+**/bin/**
+**/obj/**
+**/TestResults/**
+**/.vs/**
+**/*.user
+
+# Segredos dentro de src/ (defesa em profundidade; o controle principal é a lista acima)
+**/.env
+**/.env.*
+**/secrets/**
+**/secrets.json
+**/*.local.json
+**/*.local.*
+**/appsettings.Production.json
+**/appsettings.*.local.json
+**/launchSettings.json
+**/*.pfx
+**/*.p12
+**/*.pem
+**/*.key
+**/*.p8
+**/*.jks
+**/*.keystore
+**/credentials*
+**/.npmrc

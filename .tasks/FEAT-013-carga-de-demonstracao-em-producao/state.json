@@ -1,0 +1,91 @@
+{
+  "schema_version": 4,
+  "id": "FEAT-013",
+  "title": "Carga de demonstracao em producao",
+  "track": "FEATURE",
+  "complexity": 3,
+  "phase": "production_authorized",
+  "blocked": false,
+  "block_reason": null,
+  "security": {
+    "risk": "low",
+    "security_sensitive": true,
+    "threat_model_required": true,
+    "security_review_required": true
+  },
+  "effects": {
+    "repo_write": true,
+    "external_write": true,
+    "production_change": true,
+    "destructive": false,
+    "security_sensitive": true
+  },
+  "gates": {
+    "definition": {
+      "status": "not_required",
+      "approved_by": null,
+      "approved_at": null
+    },
+    "plan": {
+      "status": "approved",
+      "approved_by": "Bruno Saliba",
+      "approved_at": "2026-12-14T21:26:35+00:00"
+    },
+    "security": {
+      "status": "not_required",
+      "approved_by": null,
+      "approved_at": null
+    },
+    "production": {
+      "status": "approved",
+      "approved_by": "Bruno Saliba",
+      "approved_at": "2026-12-14T22:20:42+00:00"
+    }
+  },
+  "repo_write_scope": [
+    "eval/RagApi.Evaluation/EvalProgram.cs",
+    "README.md",
+    "docs/evaluation.md",
+    ".memory-bank/**",
+    ".tasks/FEAT-013-carga-de-demonstracao-em-producao/**",
+    "eval/RagApi.Evaluation/DatasetPdfBuilder.cs"
+  ],
+  "external_actions": {
+    "allowed": [
+      {
+        "plugin": "operator-manual",
+        "action": "upload-demo-corpus",
+        "effect": "PRODUCTION_CHANGE",
+        "target": "https://rag.bneli.tech/documents",
+        "purpose": "Enviar os 3 PDFs ficticios do dataset (D43) e rodar 2 /ask de verificacao"
+      }
+    ],
+    "evidence": []
+  },
+  "continuity": {
+    "last_agent": null,
+    "current_unit": null,
+    "next_action": null,
+    "last_checkpoint": null,
+    "last_checkpoint_at": null,
+    "last_handoff_at": null
+  },
+  "status": {
+    "product": "not_required",
+    "specification": "not_required",
+    "architecture": "not_required",
+    "artifact_review": "not_required",
+    "threat_model": "completed",
+    "planning": "completed",
+    "implementation": "completed",
+    "testing": "completed",
+    "verification": "not_required",
+    "code_review": "completed",
+    "security_review": "completed",
+    "retrospective": "not_required",
+    "production_plan": "completed",
+    "production_verification": "completed"
+  },
+  "created_at": "2026-12-14T21:22:47+00:00",
+  "updated_at": "2026-12-14T23:22:02+00:00"
+}

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <!-- Chunking por tokens (FEAT-004). O pacote de dados embute o vocabulário cl100k_base: sem download em runtime. -->
+    <PackageReference Include="Microsoft.ML.Tokenizers" />
+    <PackageReference Include="Microsoft.ML.Tokenizers.Data.Cl100kBase" />
+    <!-- Só as abstrações (IEmbeddingGenerator); o provedor concreto fica na Infrastructure (FEAT-006). -->
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
+  </ItemGroup>
+
+</Project>

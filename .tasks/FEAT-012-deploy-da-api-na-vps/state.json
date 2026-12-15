@@ -1,0 +1,135 @@
+{
+  "schema_version": 4,
+  "id": "FEAT-012",
+  "title": "Deploy da API na VPS",
+  "track": "FEATURE",
+  "complexity": 3,
+  "phase": "production_authorized",
+  "blocked": false,
+  "block_reason": null,
+  "security": {
+    "risk": "high",
+    "security_sensitive": true,
+    "threat_model_required": true,
+    "security_review_required": true
+  },
+  "effects": {
+    "repo_write": true,
+    "external_write": true,
+    "production_change": true,
+    "destructive": false,
+    "security_sensitive": true
+  },
+  "gates": {
+    "definition": {
+      "status": "not_required",
+      "approved_by": null,
+      "approved_at": null
+    },
+    "plan": {
+      "status": "approved",
+      "approved_by": "Bruno Saliba",
+      "approved_at": "2026-12-14T20:17:15+00:00"
+    },
+    "security": {
+      "status": "not_required",
+      "approved_by": null,
+      "approved_at": null
+    },
+    "production": {
+      "status": "approved",
+      "approved_by": "Bruno Saliba",
+      "approved_at": "2026-12-14T20:46:02+00:00"
+    }
+  },
+  "repo_write_scope": [
+    "deploy/docker-compose.yml",
+    "deploy/.env.example",
+    "deploy/nginx/**",
+    "docs/deploy.md",
+    "README.md",
+    "docker-compose.yml",
+    ".memory-bank/**",
+    ".tasks/FEAT-012-deploy-da-api-na-vps/**"
+  ],
+  "external_actions": {
+    "allowed": [
+      {
+        "plugin": "operator-manual",
+        "action": "dns-a-record",
+        "effect": "EXTERNAL_WRITE",
+        "target": "DNS A <dominio D38> -> 46.202.150.29",
+        "purpose": "Apontar o dominio da API para a VPS"
+      },
+      {
+        "plugin": "operator-manual",
+        "action": "ghcr-package-public",
+        "effect": "EXTERNAL_WRITE",
+        "target": "ghcr.io/brunosaliba/dotnet-rag-api/api",
+        "purpose": "Tornar o pacote publico (D39) para pull sem PAT"
+      },
+      {
+        "plugin": "operator-manual",
+        "action": "vps-checkout-config",
+        "effect": "PRODUCTION_CHANGE",
+        "target": "VPS 46.202.150.29:/opt/dotnet-rag-api",
+        "purpose": "Clone no commit aprovado, .env, override e secrets"
+      },
+      {
+        "plugin": "operator-manual",
+        "action": "compose-pull-up",
+        "effect": "PRODUCTION_CHANGE",
+        "target": "VPS projeto compose dotnet-rag-api",
+        "purpose": "docker compose pull/up -d e rollback por digest"
+      },
+      {
+        "plugin": "operator-manual",
+        "action": "nginx-site-install",
+        "effect": "PRODUCTION_CHANGE",
+        "target": "VPS /etc/nginx/sites-available|sites-enabled/<dominio>",
+        "purpose": "Instalar site bootstrap e final, nginx -t, reload"
+      },
+      {
+        "plugin": "operator-manual",
+        "action": "certbot-certonly",
+        "effect": "PRODUCTION_CHANGE",
+        "target": "VPS certbot <dominio>",
+        "purpose": "Emitir certificado TLS com certbot certonly --nginx"
+      },
+      {
+        "plugin": "operator-manual",
+        "action": "api-key-manage",
+        "effect": "PRODUCTION_CHANGE",
+        "target": "VPS deploy/docker-compose.override.yml",
+        "purpose": "Criar e revogar chaves de API individuais"
+      }
+    ],
+    "evidence": []
+  },
+  "continuity": {
+    "last_agent": null,
+    "current_unit": null,
+    "next_action": null,
+    "last_checkpoint": null,
+    "last_checkpoint_at": null,
+    "last_handoff_at": null
+  },
+  "status": {
+    "product": "not_required",
+    "specification": "not_required",
+    "architecture": "completed",
+    "artifact_review": "not_required",
+    "threat_model": "completed",
+    "planning": "completed",
+    "implementation": "completed",
+    "testing": "completed",
+    "verification": "completed",
+    "code_review": "completed",
+    "security_review": "completed",
+    "retrospective": "not_required",
+    "production_plan": "completed",
+    "production_verification": "completed"
+  },
+  "created_at": "2026-12-14T15:22:14+00:00",
+  "updated_at": "2026-12-14T21:11:47+00:00"
+}

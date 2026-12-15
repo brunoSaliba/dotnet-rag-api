@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "checkpoint": "001-checkpoint",
+  "task_id": "FEAT-010",
+  "created_at": "2026-12-14T12:40:49+00:00",
+  "agent": "claude-code",
+  "phase": "implementation",
+  "current_unit": null,
+  "next_action": "Usuário roda a avaliação com chave real; preencher linha de base em docs/evaluation.md; PR",
+  "summary": "Avaliação offline do RAG: Core (dataset, métricas, relatório), console (Testcontainers + API em processo + juiz MEAI.Evaluation), RetrieveAsync; reviews APPROVED com achados aplicados",
+  "completed": [],
+  "in_progress": [],
+  "decisions": [],
+  "known_issues": [],
+  "verification": [
+    "101 unit + 132 integração verdes; smoke do console com chave falsa"
+  ],
+  "workflow_snapshot": {
+    "gates": {
+      "definition": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "plan": {
+        "status": "approved",
+        "approved_by": "Bruno Saliba",
+        "approved_at": "2026-12-14T12:29:04+00:00"
+      },
+      "security": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "production": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    "status": {
+      "product": "not_required",
+      "specification": "not_required",
+      "architecture": "completed",
+      "artifact_review": "not_required",
+      "threat_model": "completed",
+      "planning": "completed",
+      "implementation": "completed",
+      "testing": "completed",
+      "verification": "not_required",
+      "code_review": "completed",
+      "security_review": "completed",
+      "retrospective": "not_required",
+      "production_plan": "not_required",
+      "production_verification": "not_required"
+    },
+    "repo_write_scope": [
+      "eval/**",
+      "tests/RagApi.UnitTests/**",
+      "RagApi.slnx",
+      "Directory.Packages.props",
+      ".gitignore",
+      "docs/evaluation.md",
+      "README.md",
+      ".memory-bank/**",
+      ".tasks/FEAT-010-avaliacao-do-rag-retrieval-abstencao-e-qualidade/**",
+      "src/RagApi.Application/Query/AskService.cs"
+    ],
+    "external_actions_allowed": [],
+    "blocked": false,
+    "block_reason": null
+  },
+  "git": {
+    "git_available": true,
+    "branch": "feature/FEAT-010-avaliacao-rag",
+    "head": "58576fb41c1f9bd32552728a2384a7ab2801856b",
+    "working_tree": "dirty",
+    "changed_files": [
+      ".gitignore",
+      ".memory-bank/system/architecture.md",
+      ".tasks/FEAT-010-avaliacao-do-rag-retrieval-abstencao-e-qualidade/plan.md",
+      ".tasks/FEAT-010-avaliacao-do-rag-retrieval-abstencao-e-qualidade/review.md",
+      "Directory.Packages.props",
+      "README.md",
+      "RagApi.slnx",
+      "docs/evaluation.md",
+      "eval/RagApi.Evaluation.Core/Dataset/dataset.json",
+      "eval/RagApi.Evaluation.Core/EvalDataset.cs",
+      "eval/RagApi.Evaluation.Core/Metrics/AnswerMetrics.cs",
+      "eval/RagApi.Evaluation.Core/Metrics/CostEstimator.cs",
+      "eval/RagApi.Evaluation.Core/Metrics/RetrievalMetrics.cs",
+      "eval/RagApi.Evaluation.Core/Metrics/ThresholdSweep.cs",
+      "eval/RagApi.Evaluation.Core/RagApi.Evaluation.Core.csproj",
+      "eval/RagApi.Evaluation.Core/Report/EvalReport.cs",
+      "eval/RagApi.Evaluation.Core/Report/ReportWriter.cs",
+      "eval/RagApi.Evaluation.Core/packages.lock.json",
+      "eval/RagApi.Evaluation/DatasetPdfBuilder.cs",
+      "eval/RagApi.Evaluation/EvalProgram.cs",
+      "eval/RagApi.Evaluation/Judge.cs",
+      "eval/RagApi.Evaluation/RagApi.Evaluation.csproj",
+      "eval/RagApi.Evaluation/UsageCapture.cs",
+      "eval/RagApi.Evaluation/packages.lock.json",
+      "src/RagApi.Application/Query/AskService.cs",
+      "tests/RagApi.UnitTests/Evaluation/EvaluationMetricsTests.cs",
+      "tests/RagApi.UnitTests/RagApi.UnitTests.csproj",
+      "tests/RagApi.UnitTests/packages.lock.json"
+    ],
+    "untracked_files": [
+      "docs/evaluation.md",
+      "eval/RagApi.Evaluation.Core/Dataset/dataset.json",
+      "eval/RagApi.Evaluation.Core/EvalDataset.cs",
+      "eval/RagApi.Evaluation.Core/Metrics/AnswerMetrics.cs",
+      "eval/RagApi.Evaluation.Core/Metrics/CostEstimator.cs",
+      "eval/RagApi.Evaluation.Core/Metrics/RetrievalMetrics.cs",
+      "eval/RagApi.Evaluation.Core/Metrics/ThresholdSweep.cs",
+      "eval/RagApi.Evaluation.Core/RagApi.Evaluation.Core.csproj",
+      "eval/RagApi.Evaluation.Core/Report/EvalReport.cs",
+      "eval/RagApi.Evaluation.Core/Report/ReportWriter.cs",
+      "eval/RagApi.Evaluation.Core/packages.lock.json",
+      "eval/RagApi.Evaluation/DatasetPdfBuilder.cs",
+      "eval/RagApi.Evaluation/EvalProgram.cs",
+      "eval/RagApi.Evaluation/Judge.cs",
+      "eval/RagApi.Evaluation/RagApi.Evaluation.csproj",
+      "eval/RagApi.Evaluation/UsageCapture.cs",
+      "eval/RagApi.Evaluation/packages.lock.json",
+      "tests/RagApi.UnitTests/Evaluation/EvaluationMetricsTests.cs"
+    ],
+    "working_tree_fingerprint": "fd8d46ebeb9b47b8d2a4f75c099a850b0431947de15531d057646869d14a166b"
+  }
+}

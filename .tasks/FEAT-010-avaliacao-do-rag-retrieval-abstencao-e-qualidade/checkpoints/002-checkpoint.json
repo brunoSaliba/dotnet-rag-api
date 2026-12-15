@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "checkpoint": "002-checkpoint",
+  "task_id": "FEAT-010",
+  "created_at": "2026-12-14T13:13:26+00:00",
+  "agent": "claude-code",
+  "phase": "implementation",
+  "current_unit": null,
+  "next_action": "Push e PR",
+  "summary": "Linha de base registrada; MinSimilarity mantido em 0,30",
+  "completed": [],
+  "in_progress": [],
+  "decisions": [],
+  "known_issues": [],
+  "verification": [
+    "Execução real 2026-12-14: Hit@5 100%, recusas 10/10, custo US$ 0,0063"
+  ],
+  "workflow_snapshot": {
+    "gates": {
+      "definition": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "plan": {
+        "status": "approved",
+        "approved_by": "Bruno Saliba",
+        "approved_at": "2026-12-14T12:29:04+00:00"
+      },
+      "security": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "production": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    "status": {
+      "product": "not_required",
+      "specification": "not_required",
+      "architecture": "completed",
+      "artifact_review": "not_required",
+      "threat_model": "completed",
+      "planning": "completed",
+      "implementation": "completed",
+      "testing": "completed",
+      "verification": "completed",
+      "code_review": "completed",
+      "security_review": "completed",
+      "retrospective": "not_required",
+      "production_plan": "not_required",
+      "production_verification": "not_required"
+    },
+    "repo_write_scope": [
+      "eval/**",
+      "tests/RagApi.UnitTests/**",
+      "RagApi.slnx",
+      "Directory.Packages.props",
+      ".gitignore",
+      "docs/evaluation.md",
+      "README.md",
+      ".memory-bank/**",
+      ".tasks/FEAT-010-avaliacao-do-rag-retrieval-abstencao-e-qualidade/**",
+      "src/RagApi.Application/Query/AskService.cs"
+    ],
+    "external_actions_allowed": [],
+    "blocked": false,
+    "block_reason": null
+  },
+  "git": {
+    "git_available": true,
+    "branch": "feature/FEAT-010-avaliacao-rag",
+    "head": "ae5edce9f3513bc1688d5e8975fdc9ccaa18f37b",
+    "working_tree": "dirty",
+    "changed_files": [
+      ".memory-bank/system/architecture.md",
+      ".tasks/FEAT-010-avaliacao-do-rag-retrieval-abstencao-e-qualidade/review.md",
+      "README.md",
+      "docs/evaluation.md"
+    ],
+    "untracked_files": [],
+    "working_tree_fingerprint": "efd874f0279d78916661ffcfdeb707a644ac093277ce1ef9fd3e76f66a316f3f"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "checkpoint": "001-checkpoint",
+  "task_id": "TASK-004",
+  "created_at": "2026-12-14T10:32:49+00:00",
+  "agent": "claude-code",
+  "phase": "implementation",
+  "current_unit": null,
+  "next_action": "Push e PR",
+  "summary": "README do projeto em pt-BR com seção em inglês, Mermaid, exemplos, decisões, segurança e limitações; README do template movido para docs/ai-protocol.md",
+  "completed": [],
+  "in_progress": [],
+  "decisions": [],
+  "known_issues": [],
+  "verification": [
+    "Fatos conferidos contra código, compose e Memory Bank"
+  ],
+  "workflow_snapshot": {
+    "gates": {
+      "definition": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "plan": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "security": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "production": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    "status": {
+      "product": "not_required",
+      "specification": "not_required",
+      "architecture": "not_required",
+      "artifact_review": "not_required",
+      "threat_model": "not_required",
+      "planning": "completed",
+      "implementation": "completed",
+      "testing": "completed",
+      "verification": "not_required",
+      "code_review": "completed",
+      "security_review": "not_required",
+      "retrospective": "not_required",
+      "production_plan": "not_required",
+      "production_verification": "not_required"
+    },
+    "repo_write_scope": [
+      "README.md",
+      "docs/ai-protocol.md",
+      ".tasks/TASK-004-readme-do-projeto-fatia-8-do-proj-000/**"
+    ],
+    "external_actions_allowed": [],
+    "blocked": false,
+    "block_reason": null
+  },
+  "git": {
+    "git_available": true,
+    "branch": "docs/TASK-004-readme",
+    "head": "a172b3ba603a498a5e235ea9fd9daadb50d44ba5",
+    "working_tree": "dirty",
+    "changed_files": [
+      ".tasks/TASK-004-readme-do-projeto-fatia-8-do-proj-000/plan.md",
+      "README.md",
+      "docs/ai-protocol.md"
+    ],
+    "untracked_files": [
+      ".tasks/TASK-004-readme-do-projeto-fatia-8-do-proj-000/plan.md",
+      "README.md"
+    ],
+    "working_tree_fingerprint": "b73b93e490e14c40e6a9de3a8552a918066dea44d1a17ba34f1553943d475312"
+  }
+}

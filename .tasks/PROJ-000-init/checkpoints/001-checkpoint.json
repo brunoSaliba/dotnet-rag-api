@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "checkpoint": "001-checkpoint",
+  "task_id": "PROJ-000",
+  "created_at": "2026-12-12T22:20:04+00:00",
+  "agent": "claude-opus-5-5",
+  "phase": "implementation",
+  "current_unit": "Fatia 0 - scaffold",
+  "next_action": "Push e PR da fatia 0; depois fatia 1 (persistencia com pgvector)",
+  "summary": "Scaffold .NET 10 com Api minima, Docker e CI concluido na branch project/PROJ-000-scaffold",
+  "completed": [
+    "Fatia 0: solucao, props, Api com ProblemDetails e health, Dockerfile chiseled, compose em loopback, CI e Dependabot"
+  ],
+  "in_progress": [],
+  "decisions": [],
+  "known_issues": [],
+  "verification": [
+    "Build e testes locais 2/2; docker compose up: live 200, ready Healthy, 404 em ProblemDetails, user 1654, rootfs read-only",
+    "Revisao independente de codigo APPROVED e de seguranca com achados resolvidos (review.md)"
+  ],
+  "workflow_snapshot": {
+    "gates": {
+      "definition": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "plan": {
+        "status": "approved",
+        "approved_by": "Bruno Saliba",
+        "approved_at": "2026-12-12T21:40:02+00:00"
+      },
+      "security": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "production": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    "status": {
+      "product": "completed",
+      "specification": "completed",
+      "architecture": "completed",
+      "artifact_review": "completed",
+      "threat_model": "completed",
+      "planning": "completed",
+      "implementation": "in_progress",
+      "testing": "pending",
+      "verification": "not_required",
+      "code_review": "pending",
+      "security_review": "pending",
+      "retrospective": "not_required",
+      "production_plan": "not_required",
+      "production_verification": "not_required"
+    },
+    "repo_write_scope": [
+      "src/**",
+      "tests/**",
+      "RagApi.slnx",
+      "global.json",
+      "Directory.Build.props",
+      "Directory.Packages.props",
+      "Dockerfile",
+      ".dockerignore",
+      "docker-compose.yml",
+      ".env.example",
+      ".github/workflows/ci.yml",
+      ".github/workflows/publish.yml",
+      ".github/dependabot.yml",
+      "README.md",
+      ".gitignore",
+      ".editorconfig",
+      "NuGet.config",
+      ".config/dotnet-tools.json",
+      ".memory-bank/**",
+      ".tasks/PROJ-000-init/**"
+    ],
+    "external_actions_allowed": [],
+    "blocked": false,
+    "block_reason": null
+  },
+  "git": {
+    "git_available": true,
+    "branch": "project/PROJ-000-scaffold",
+    "head": "6d46c8c15ca87299d3d16d43551f32ca3f509ac0",
+    "working_tree": "clean",
+    "changed_files": [],
+    "untracked_files": [],
+    "working_tree_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

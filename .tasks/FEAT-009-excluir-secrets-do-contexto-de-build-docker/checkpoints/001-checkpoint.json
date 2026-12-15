@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "checkpoint": "001-checkpoint",
+  "task_id": "FEAT-009",
+  "created_at": "2026-12-14T11:33:42+00:00",
+  "agent": "claude-code",
+  "phase": "implementation",
+  "current_unit": null,
+  "next_action": "Push e PR",
+  "summary": ".dockerignore em lista de permissão (raiz e src/), verificado com iscas e build real; security review APPROVED",
+  "completed": [],
+  "in_progress": [],
+  "decisions": [],
+  "known_issues": [],
+  "verification": [
+    "Listagem do contexto com iscas: 66 arquivos, nenhum proibido; docker build --no-cache OK"
+  ],
+  "workflow_snapshot": {
+    "gates": {
+      "definition": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "plan": {
+        "status": "approved",
+        "approved_by": "Bruno Saliba",
+        "approved_at": "2026-12-14T11:20:36+00:00"
+      },
+      "security": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "production": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    "status": {
+      "product": "not_required",
+      "specification": "not_required",
+      "architecture": "completed",
+      "artifact_review": "not_required",
+      "threat_model": "completed",
+      "planning": "completed",
+      "implementation": "completed",
+      "testing": "completed",
+      "verification": "completed",
+      "code_review": "completed",
+      "security_review": "completed",
+      "retrospective": "not_required",
+      "production_plan": "not_required",
+      "production_verification": "not_required"
+    },
+    "repo_write_scope": [
+      ".dockerignore",
+      ".memory-bank/system/architecture.md",
+      ".tasks/FEAT-009-excluir-secrets-do-contexto-de-build-docker/**"
+    ],
+    "external_actions_allowed": [],
+    "blocked": false,
+    "block_reason": null
+  },
+  "git": {
+    "git_available": true,
+    "branch": "feature/FEAT-009-dockerignore-secrets",
+    "head": "c5d135d027dcdcafcb5483d3f68fe85519de47d5",
+    "working_tree": "dirty",
+    "changed_files": [
+      ".dockerignore",
+      ".memory-bank/system/architecture.md",
+      ".tasks/FEAT-009-excluir-secrets-do-contexto-de-build-docker/plan.md",
+      ".tasks/FEAT-009-excluir-secrets-do-contexto-de-build-docker/review.md"
+    ],
+    "untracked_files": [],
+    "working_tree_fingerprint": "27ea4860e2c6b344082cd654acb1f8169ad3e526467845ea7232eddfffdbedd1"
+  }
+}

@@ -1,0 +1,147 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Reavaliação semanal: CVEs novos (NuGetAudit, Trivy, CodeQL) aparecem sem mudança no código.
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+# event_name no group: o cron não cancela o CI de push na main (o publish depende dele).
+# Só PR cancela execução anterior.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Imagens de ferramenta fixadas por digest (o Dependabot não as atualiza: atualizar à mão).
+  TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+  # Risco aceito pelo humano em 2026-12-13 (FEAT-005, review.md): glibc HIGH na imagem base
+  # chiseled da Microsoft, ainda sem rebuild com a correção. Expira sozinha (exp:); depois
+  # disso o Trivy volta a falhar. Não exploramos AT_SECURE: chiseled sem setuid, uid não-root.
+  TRIVY_ACCEPTED: "CVE-2026-136270 exp:2026-12-27"
+  GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # CI=true ativa RestoreLockedMode (Directory.Build.props): lock file divergente falha o build.
+      # NuGetAudit roda no restore; vulnerabilidade conhecida (NU1901-NU1904) é erro.
+      - name: Restore
+        run: dotnet restore RagApi.slnx
+
+      - name: Build
+        run: dotnet build RagApi.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test --solution RagApi.slnx -c Release --no-build
+
+  # Garante que o Dockerfile compila e que a imagem não tem CVE HIGH/CRITICAL com correção.
+  # Sem push: a publicação fica em publish.yml.
+  docker-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Docker build
+        run: docker build --pull -t ragapi:ci .
+
+      # Trivy como container por digest: sem socket do Docker montado, sem token; só o tarball, read-only.
+      - name: Trivy (imagem)
+        run: |
+          mkdir -p "$RUNNER_TEMP/image"
+          printf '%s\n' "$TRIVY_ACCEPTED" > "$RUNNER_TEMP/image/trivyignore"
+          docker save ragapi:ci -o "$RUNNER_TEMP/image/ragapi.tar"
+          docker run --rm -v "$RUNNER_TEMP/image:/scan:ro" "$TRIVY_IMAGE" image \
+            --input /scan/ragapi.tar \
+            --db-repository mirror.gcr.io/aquasec/trivy-db,ghcr.io/aquasecurity/trivy-db \
+            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+            --ignorefile /scan/trivyignore \
+            --exit-code 1 --no-progress
+
+  # Segredos no histórico completo. Sem rede, sem token, repositório read-only, saída redigida.
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # A config vem da branch base (main), não da árvore do PR: um PR não pode alargar
+      # o allowlist e calar o scan no mesmo PR. Só se a base ainda não tiver o arquivo
+      # (bootstrap) usa-se o do PR; depois do primeiro merge a base sempre manda.
+      - name: gitleaks
+        env:
+          BASE_REF: ${{ github.base_ref || 'main' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          if ! git show "origin/$BASE_REF:.gitleaks.toml" > "$RUNNER_TEMP/gitleaks/config.toml" 2>/dev/null; then
+            echo "::warning::.gitleaks.toml ausente em origin/$BASE_REF; usando o da árvore (bootstrap)"
+            cp .gitleaks.toml "$RUNNER_TEMP/gitleaks/config.toml"
+          fi
+          docker pull --quiet "$GITLEAKS_IMAGE"
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -v "$GITHUB_WORKSPACE:/repo:ro" -v "$RUNNER_TEMP/gitleaks:/cfg:ro" "$GITLEAKS_IMAGE" \
+            git /repo --config /cfg/config.toml --redact --exit-code 1 --no-banner
+
+  codeql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Permissões de job substituem as do workflow: repetir contents: read.
+    # Em PR de fork o token é read-only e o upload do SARIF pode falhar; é esperado.
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: csharp
+          build-mode: manual
+          queries: security-extended
+
+      - name: Build
+        run: |
+          dotnet restore RagApi.slnx
+          dotnet build RagApi.slnx -c Release --no-restore --no-incremental
+
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: /language:csharp
+
+  # Dependências novas/alteradas no PR (Actions; NuGet no que o dependency graph resolver;
+  # para NuGet o controle efetivo é o NuGetAudit no restore).
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: low

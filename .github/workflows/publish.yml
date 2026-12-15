@@ -1,0 +1,115 @@
+name: publish
+
+# Publica a imagem no GHCR só para um commit da main que passou no CI inteiro
+# (testes, NuGetAudit, Trivy, gitleaks, CodeQL). workflow_run roda no contexto da
+# branch padrão; os filtros do job garantem push na main do próprio repositório.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+
+permissions: {}
+
+# Serializa publicações; sem cancel-in-progress para não deixar push pela metade.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  # Fixado por digest (o Dependabot não atualiza: atualizar à mão junto com ci.yml).
+  TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+  # Risco aceito pelo humano em 2026-12-13 (FEAT-005, review.md): glibc HIGH na imagem base
+  # chiseled da Microsoft, ainda sem rebuild com a correção. Expira sozinha (exp:); depois
+  # disso o Trivy volta a falhar. Não exploramos AT_SECURE: chiseled sem setuid, uid não-root.
+  TRIVY_ACCEPTED: "CVE-2026-136270 exp:2026-12-27"
+
+jobs:
+  publish:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Único job com escrita: packages (GHCR). contents: read para o checkout.
+    permissions:
+      contents: read
+      packages: write
+    env:
+      # SHA que passou no CI; nunca github.sha (no workflow_run é o HEAD atual da main).
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Validar SHA
+        run: |
+          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "head_sha inválido" >&2; exit 1; }
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/api" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Docker build
+        run: |
+          docker build --pull \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$HEAD_SHA" \
+            -t "$IMAGE:$HEAD_SHA" .
+
+      # Gate antes do push: mesmo scan do CI, na imagem que será publicada.
+      - name: Trivy (imagem)
+        run: |
+          mkdir -p "$RUNNER_TEMP/image"
+          printf '%s\n' "$TRIVY_ACCEPTED" > "$RUNNER_TEMP/image/trivyignore"
+          docker save "$IMAGE:$HEAD_SHA" -o "$RUNNER_TEMP/image/ragapi.tar"
+          docker run --rm -v "$RUNNER_TEMP/image:/scan:ro" "$TRIVY_IMAGE" image \
+            --input /scan/ragapi.tar \
+            --db-repository mirror.gcr.io/aquasec/trivy-db,ghcr.io/aquasecurity/trivy-db \
+            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+            --ignorefile /scan/trivyignore \
+            --exit-code 1 --no-progress
+
+      - name: Login no GHCR
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+
+      # A tag <sha> é tratada como imutável: se já existe (re-run), não é sobrescrita.
+      # O digest vem do registry, que é a fonte da verdade.
+      - name: Push da tag imutável
+        run: |
+          if docker buildx imagetools inspect "$IMAGE:$HEAD_SHA" > /dev/null 2>&1; then
+            echo "- \`$IMAGE:$HEAD_SHA\` já existia; não sobrescrita" >> "$GITHUB_STEP_SUMMARY"
+          else
+            docker push "$IMAGE:$HEAD_SHA"
+          fi
+          DIGEST="$(docker buildx imagetools inspect "$IMAGE:$HEAD_SHA" | awk '/^Digest:/ {print $2; exit}')"
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "digest não obtido" >&2; exit 1; }
+          echo "DIGEST=$DIGEST" >> "$GITHUB_ENV"
+          {
+            echo "### Imagem publicada"
+            echo "- Tag: \`$IMAGE:$HEAD_SHA\`"
+            echo "- Digest: \`$DIGEST\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # latest só avança se este commit ainda for o HEAD da main: run atrasado
+      # ou re-run de commit antigo publica só a tag <sha> (latest nunca regride).
+      # latest aponta para o digest já no registry (retag remoto), não para um rebuild local.
+      - name: Push de latest
+        run: |
+          MAIN_SHA="$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/main)"
+          MAIN_SHA="${MAIN_SHA%%[[:space:]]*}"
+          [[ "$MAIN_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "ls-remote falhou" >&2; exit 1; }
+          if [[ "$MAIN_SHA" == "$HEAD_SHA" ]]; then
+            docker buildx imagetools create -t "$IMAGE:latest" "$IMAGE@$DIGEST"
+            echo "- \`latest\` → \`$HEAD_SHA\`" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- \`latest\` mantida: HEAD da main é \`$MAIN_SHA\`" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Logout
+        if: always()
+        run: docker logout ghcr.io

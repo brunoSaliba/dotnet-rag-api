@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "checkpoint": "001-checkpoint",
+  "task_id": "FEAT-011",
+  "created_at": "2026-12-14T13:47:18+00:00",
+  "agent": "claude-code",
+  "phase": "implementation",
+  "current_unit": null,
+  "next_action": "Push e PR; humano aprova o Security review",
+  "summary": "API key (X-API-Key, SHA-256, escopos read/write, fallback fechada, rate limit por chave); reviews com achados aplicados",
+  "completed": [],
+  "in_progress": [],
+  "decisions": [],
+  "known_issues": [],
+  "verification": [
+    "101 unit + 168 integração; Auth+RateLimiting 54 verdes após achados"
+  ],
+  "workflow_snapshot": {
+    "gates": {
+      "definition": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "plan": {
+        "status": "approved",
+        "approved_by": "Bruno Saliba",
+        "approved_at": "2026-12-14T13:38:12+00:00"
+      },
+      "security": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "production": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    "status": {
+      "product": "not_required",
+      "specification": "not_required",
+      "architecture": "completed",
+      "artifact_review": "not_required",
+      "threat_model": "completed",
+      "planning": "completed",
+      "implementation": "completed",
+      "testing": "completed",
+      "verification": "completed",
+      "code_review": "completed",
+      "security_review": "completed",
+      "retrospective": "not_required",
+      "production_plan": "not_required",
+      "production_verification": "not_required"
+    },
+    "repo_write_scope": [
+      "src/RagApi.Api/**",
+      "tests/RagApi.IntegrationTests/**",
+      "tests/RagApi.UnitTests/**",
+      "eval/RagApi.Evaluation/**",
+      "docker-compose.yml",
+      ".env.example",
+      "README.md",
+      "docs/**",
+      ".memory-bank/**",
+      ".tasks/FEAT-011-autenticacao-por-api-key/**"
+    ],
+    "external_actions_allowed": [],
+    "blocked": false,
+    "block_reason": null
+  },
+  "git": {
+    "git_available": true,
+    "branch": "feature/FEAT-011-api-key",
+    "head": "5a8a977ea4f5e7f42ef9d8989745d393a84ac1ca",
+    "working_tree": "dirty",
+    "changed_files": [
+      ".env.example",
+      ".memory-bank/system/architecture.md",
+      ".tasks/FEAT-011-autenticacao-por-api-key/plan.md",
+      ".tasks/FEAT-011-autenticacao-por-api-key/review.md",
+      "README.md",
+      "docker-compose.yml",
+      "eval/RagApi.Evaluation/EvalProgram.cs",
+      "src/RagApi.Api/Auth/ApiKeyAuthenticationHandler.cs",
+      "src/RagApi.Api/Auth/ApiKeyOptions.cs",
+      "src/RagApi.Api/Auth/ApiKeyVerifier.cs",
+      "src/RagApi.Api/Auth/AuthExtensions.cs",
+      "src/RagApi.Api/Endpoints/AskEndpoints.cs",
+      "src/RagApi.Api/Endpoints/DocumentsEndpoints.cs",
+      "src/RagApi.Api/Program.cs",
+      "src/RagApi.Api/RateLimitingExtensions.cs",
+      "tests/RagApi.IntegrationTests/Ask/AiUsageLogTests.cs",
+      "tests/RagApi.IntegrationTests/Ask/AskTests.cs",
+      "tests/RagApi.IntegrationTests/Auth/ApiKeyAuthTests.cs",
+      "tests/RagApi.IntegrationTests/Auth/ApiKeyOptionsTests.cs",
+      "tests/RagApi.IntegrationTests/Documents/IngestionTests.cs",
+      "tests/RagApi.IntegrationTests/Documents/PdfWorkerIsolationTests.cs",
+      "tests/RagApi.IntegrationTests/Documents/UploadDocumentTests.cs",
+      "tests/RagApi.IntegrationTests/Infrastructure/PostgresApiFixture.cs",
+      "tests/RagApi.IntegrationTests/Infrastructure/TestApiKeys.cs",
+      "tests/RagApi.IntegrationTests/RateLimiting/RateLimitTests.cs"
+    ],
+    "untracked_files": [],
+    "working_tree_fingerprint": "504da71b2fa6dfd32ebd688f7d66595cb715e50f0fa068bcc81ceb8bf360b4c2"
+  }
+}

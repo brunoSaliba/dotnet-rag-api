@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Só cálculos e relatório, sem pacotes de rede: é o que os testes unitários (e o CI) referenciam. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- I23: o dataset é recurso embutido; a avaliação não aceita caminho arbitrário de PDF. -->
+    <EmbeddedResource Include="Dataset\dataset.json" LogicalName="RagApi.Evaluation.Core.dataset.json" />
+  </ItemGroup>
+
+</Project>

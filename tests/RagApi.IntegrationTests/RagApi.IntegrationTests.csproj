@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RagApi.Api\RagApi.Api.csproj" />
+    <!-- Worker falso dos testes de I13: a dll e o runtimeconfig dele vão para a pasta bin dos testes. -->
+    <ProjectReference Include="..\RagApi.FakePdfWorker\RagApi.FakePdfWorker.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="PdfPig" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+</Project>

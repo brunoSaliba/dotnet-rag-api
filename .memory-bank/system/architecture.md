@@ -1,0 +1,98 @@
+# Arquitetura atual (estado implementado)
+
+Atualize a cada fatia entregue. Plano e decisões: `.tasks/PROJ-000-init/plan.md`; persistência: `.tasks/FEAT-002-*/plan.md`; upload/PDF: `.tasks/FEAT-003-*/plan.md`.
+
+- **Stack:** .NET 10 (SDK 10.0.405, `global.json`), ASP.NET Core Minimal APIs, testes xUnit v3 em Microsoft.Testing.Platform (`dotnet test --solution RagApi.slnx`).
+- **Projetos:** `src/RagApi.Api` (HTTP), `src/RagApi.Application` (`Domain/`: Document, Chunk, EmbeddingSpec 1536 dims; `Abstractions/IDocumentRepository`; `Ingestion/`: `DocumentIngestionService`, `IPdfTextExtractor`, `TextSanitizer`, `UploadOptions`), `src/RagApi.Infrastructure` (EF Core + pgvector, `AddPersistence`; `Pdf/` PdfPig, `AddPdfTextExtraction`), `tests/RagApi.UnitTests`, `tests/RagApi.IntegrationTests` (Testcontainers, um Postgres por coleção `api`). Dependências: Api → Application ← Infrastructure.
+- **Build:** `Directory.Build.props` (nullable, warnings como erro, NuGetAudit com NU1901–1904 como erro, lock files, restore travado quando `CI=true`); versões em `Directory.Packages.props`; só nuget.org (`NuGet.config`). Pacotes ASP.NET devem ficar em 10.0.x (11.x exige net11.0).
+- **Persistência:** EF Core 10 + Npgsql + `Pgvector.EntityFrameworkCore`; tabelas `documents` (sha256 único `ix_documents_sha256`) e `chunks` (`vector(1536)`, HNSW `vector_cosine_ops`, FK cascade). Busca: `SqlQuery` parametrizado, `ORDER BY embedding <=> @q LIMIT k` (k ≤ 40 = `ef_search` padrão), score = 1 − distância. Duplicidade pelo 23505 do índice único → `DuplicateDocumentException`. Migrations em `Persistence/Migrations` (`dotnet tool restore`; `dotnet ef migrations add X -p src/RagApi.Infrastructure -s src/RagApi.Infrastructure -o Persistence/Migrations`); aplicadas no startup só se `Database:ApplyMigrationsOnStartup=true`.
+- **Config do banco:** `ConnectionStrings:Postgres` sem senha + `Database:Password` (user-secrets, ou arquivo `/run/secrets/Database__Password` via `AddKeyPerFile`). `Include Error Detail` é rejeitado; sem `EnableSensitiveDataLogging`.
+- **Endpoints:** `/health/live` (sem dependências), `/health/ready` (checks com tag `ready`: Postgres, timeout 3 s). `POST /documents` (multipart, 1 PDF) → `201 { id, fileName, pageCount, chunkCount, createdAt }` com `Location`; `GET /documents` (mais novo primeiro); `DELETE /documents/{id}` → 204/404 (chunks em cascata). Falha do provedor de IA → 503, timeout → 504 (`AiProviderExceptionHandler`). Erros em ProblemDetails com títulos fixos.
+- **Upload (`Rag:Upload`, validado no startup):** 10 MB, 100 páginas, 2.000.000 caracteres, 2 uploads simultâneos.
+  - Ordem: tamanho em 3 camadas (Kestrel `RequestSizeLimit` + `FormOptions` + `file.Length`) → `%PDF-` → SHA-256 e duplicado (409) → PdfPig.
+  - PdfPig em modo estrito, cifrado rejeitado, páginas checadas antes do conteúdo, `ContentOrderTextExtractor`.
+  - `BoundedFilterProvider`: orçamento de 32 MB decodificados por documento (soma repetições); só Flate/ASCIIHex/ASCII85, os demais filtros são recusados (`UnsupportedEncoding`).
+  - `PdfStructureGuard`, antes do `GetPage`: estima os bytes de conteúdo (`/Contents` repetido, `/Nome Do` recursivo) no mesmo teto; forms com mais de 3 níveis ou com ciclo são recusados.
+  - Timeout de 60 s no upload (`WithRequestTimeout`).
+  - **Parse em processo isolado (I13, D10 a):** a API lança `dotnet exec … RagApi.Api.dll --pdf-worker` (`Pdf/Worker/`) por upload, com:
+    - PDF no stdin e JSON com discriminador no stdout (I14: o pai revalida tudo);
+    - ambiente apagado, com allowlist (`DOTNET_GCHeapHardLimit` em **hex**, `gcServer=0`);
+    - timeout de 20 s, heap de 192 MB, nice 10 e `oom_score_adj` 1000.
+    
+    Kill e reap antes de soltar o slot. Falha do filho → 400 `ProcessingLimit`. No startup: probe do worker e checagem de memória contra o cgroup. A imagem precisa de `InvariantGlobalization` no csproj, porque o filho não herda o ENV da imagem.
+  - O orçamento e o guard continuam dentro do worker, como primeira camada. StackOverflow por cadeia de forms derruba só o filho.
+  - Testes de falha do worker usam `tests/RagApi.FakePdfWorker` (modos crash, hang, flood, garbage, forged, alloc).
+  - Texto e nome sanitizados (controles, NUL, surrogates isolados).
+  - Concorrência via `ConcurrencyLimiter` sem fila → 429.
+  - Testes geram PDFs com `PdfDocumentBuilder`; fixtures cifrado e bomba em base64 (`TestPdfs`).
+  - Surrogates isolados em `InlineData` são corrompidos pelo xUnit: use `Fact`.
+- **Chunking (`Rag:Chunking`, FEAT-004, D11 a):** `TokenChunker` em `Application/Ingestion`, tokenizer `cl100k_base` fixo **sem tokens especiais** (`<|endoftext|>` vindo do PDF conta como texto), montado com o vocabulário do recurso do Data.Cl100kBase (Microsoft.ML.Tokenizers 3.0.0), o mesmo do `text-embedding-3-*`. Trocar o modelo de embedding implica trocar o tokenizer.
+  - 500 tokens com sobreposição de 75. Validação no startup: `100 ≤ ChunkTokens ≤ 8000` (o piso evita milhões de chunks) (margem até 8191, porque a recontagem passa a janela em até 6 tokens com caracteres de vários tokens) e `OverlapTokens ≤ ChunkTokens / 2`. Overlap perto do chunk deixa o custo quadrático.
+  - Por página, sem atravessar páginas; `ChunkIndex` contínuo no documento; `TokenCount` = recontagem real. Janelas só de espaço em branco são descartadas.
+  - **I15:** tokenização em segmentos de até 4096 caracteres, cortados no último branco e nunca no meio de um surrogate; a janela guarda só offsets. Tokenizar a página inteira cria um objeto por token, e janelar com `GetIndexByTokenCount` pelo resto do texto é quadrático. Pior caso medido: ~1,9 s por 2 milhões e ~4,8 s por 5 milhões de caracteres CJK. Por isso `MaxExtractedChars` tem teto de 5 milhões.
+  - **I16:** o conteúdo é recortado do texto pelos offsets, nunca por `Decode`, que gera U+FFFD em tokens parciais de CJK e emoji.
+  - Teto de chunks por documento: `Rag:Upload:MaxChunksPerDocument` = 1000 (FEAT-006), checado antes de qualquer embedding.
+- **IA (`Ai`, FEAT-006/007):** embeddings e chat, cada um com o próprio `OpenAIClient` e `HttpClient` nomeado (`ai-provider` e `ai-chat`): timeouts, retry e circuit breaker independentes.
+  - **Provedor:** OpenAI ou Azure OpenAI pelo mesmo SDK `OpenAI` (via `Microsoft.Extensions.AI.OpenAI` 10.11.1). No Azure, o endpoint v1 `{Endpoint}/openai/v1/` (D13), sem `api-version` e com `Authorization: Bearer` (não `api-key`). Dimensão pedida: 1536, que exige `text-embedding-3-*`.
+  - **Resiliência:** `AddStandardResilienceHandler` no `HttpClient` nomeado `ai-provider`, que é o transporte do SDK (`HttpClientPipelineTransport`), com `ClientRetryPolicy(0)` e `NetworkTimeout` = total + 5 s.
+    - Tempos: tentativa de 15 s, total de 30 s, 2 retries com backoff exponencial e jitter (o handler exige ≥ 1 retry).
+    - Circuit breaker com `MinimumThroughput` 5, `FailureRatio` 0,5 e janela ≥ 60 s.
+    - Redirect desligado.
+  - **Mapeamento de erros:** o `ProviderErrorMappingEmbeddingGenerator` traduz as falhas em `AiProviderException(Kind)`, sem exceção interna, porque a mensagem de `ClientResultException` traz o corpo de erro do provedor. Cancelamento pelo token da requisição é relançado e o middleware de timeout responde 504. O log registra só o tipo e o status.
+  - **Teste:** o gerador do SDK é um serviço keyed (`ai-provider`). Os testes de integração trocam só o primary handler do `HttpClient` por `EmbeddingStub`, um stub HTTP que responde em base64 ou em float, então o caminho real do SDK é exercitado.
+  - **Ingestão:** hash → extração → sanitização → chunking → teto → embeddings em lotes (`Ai:EmbeddingBatchSize` 64) → quantidade e dimensão validadas → uma transação (I18). Timeout do upload em `Rag:Upload:RequestTimeoutSeconds` (60).
+  - **Chave:** Compose secret `secrets/ai_api_key` → `Ai__ApiKey`. Sem chave, a API não sobe. `AiOptions` é classe, não record, para o `ToString` não imprimir a chave.
+- **Observabilidade de IA (FEAT-008):** os decorators `UsageLogging*` ficam por fora dos mappers de erro. Cada chamada ao provedor gera um evento na categoria `RagApi.Ai.Usage`:
+  - campos: `Operation`, `Model` (da configuração), `Outcome` (`ok`, `content_filter`, `unavailable`, `timeout`, `canceled`), `ElapsedMs`, tokens do `UsageDetails` e `EstimatedCostUsd`;
+  - preços em `Ai:Pricing` (US$ por milhão de tokens, estimativa); sem tokens, o custo fica nulo;
+  - fora de Development o log sai em JSON com scopes, e o `RequestId`/`TraceId` correlaciona o evento à requisição;
+  - nada de `UseLogging`/`UseOpenTelemetry` do MEAI (I7).
+- **Autenticação (FEAT-011):** esquema `ApiKey`, header `X-API-Key`, em `src/RagApi.Api/Auth`.
+  - **Configuração:** `Auth:ApiKeys:N:{Id,Hash,Scopes}`, só o SHA-256 em hex; validada no startup (não sobe sem chave).
+  - **Escopos e políticas:** `read` (listar, ler, `/ask`) e `write` (upload, delete), com políticas `scope:read` e `scope:write`. A `FallbackPolicy` exige autenticação; só os health checks e o OpenAPI (Development) têm `AllowAnonymous`, e um teste enumera os endpoints.
+  - **Pipeline:** `UseAuthentication`, depois o middleware do log scope `ApiKeyId`, depois `UseRateLimiter`, depois `UseAuthorization`.
+  - **Rate limit:** partição `key:{id}` autenticada e `ip:{ip}` caso contrário. As policies de concorrência ignoram requisições sem chave.
+  - **Testes e avaliação:** `TestApiKeys` substitui a lista inteira via `PostConfigure` (o factory roda em Development e mesclaria o user-secrets) e expõe `CreateApiClient()`. O console de avaliação gera uma chave efêmera do mesmo jeito.
+- **Rate limit por cliente (FEAT-008):** o `GlobalLimiter` usa token bucket por IP com reposição inteira por minuto. A partição é uma por requisição: `ask:{cliente}` (10/min), `upload:{cliente}` (5/min) ou `all:{cliente}` (120/min), com cliente `key:{id}` ou `ip:{ip}` (FEAT-011).
+  - Os limites de IA não podem passar do geral (validado no startup).
+  - O 429 traz `Retry-After`, e o título sai do limiter que recusou. Lease com `RetryAfter` é limite por cliente; sem ele, é a concorrência.
+  - Só o `/health/live` fica isento.
+  - Partição (`ClientIp`): IPv4 mapeado em IPv6 vira IPv4, IPv6 é agrupado por /64 e sem IP cai em `unknown`, que continua limitada.
+- **IP do cliente (I10, FEAT-008):** o `UseForwardedHeaders` é o primeiro middleware e só é ligado quando há `Network:KnownProxies`/`KnownNetworks`. Os padrões de loopback são limpos e só o `XForwardedFor` é aplicado, com `ForwardLimit` 1.
+  - `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` derruba o startup.
+  - IPs precisam estar na forma canônica, e CIDR no mínimo /16 (IPv4) ou /48 (IPv6).
+  - O compose fixa a subnet (`172.30.80.0/24`). No deploy com NGINX no host, `TRUSTED_PROXY=172.30.80.1`; vazio, todos os clientes dividem um limite (e a API loga um Warning em Production).
+- **Consulta (`POST /ask`, FEAT-007):** pergunta → embedding → top-k (`Rag:Retrieval:TopK` 5) → filtro `MinSimilarity` 0,30 (sem trecho acima: "não sei" sem chamar o chat, I5) → prompt → chat com JSON Schema strict → `AnswerValidator`.
+  - **Prompt (I3):** `PromptBuilder` delimita trechos e pergunta com `<trecho-{nonce}>`/`<pergunta-{nonce}>`, nonce aleatório por requisição. Os dados passam por NFKC, remoção de Cf e troca de todo `<>` por `‹›`. O nome do arquivo não entra no prompt. Sem tools.
+  - **Saída (I4/I20):** rótulos `S1..Sk` por consulta (enum no schema; strict via `ChatOptions.AdditionalProperties["strict"]`, único lugar que o MEAI lê). Só citação de rótulo enviado vira fonte; sem citação válida, recusa (`ErrorContent`), `finish_reason` `content_filter`/`length`, JSON fora do contrato ou 400 `content_filter` do Azure → `answered=false` com mensagem fixa. Demais 400 do provedor → 503.
+  - **Limites (I6):** corpo lido à mão com teto de 32 KB (413), pergunta 1..`MaxQuestionChars` (1000, contada na bruta) e não vazia após o sanitize → senão 400 sem IA; concorrência global de 4 (`Rag:Retrieval:MaxConcurrentQuestions`, 429 com título próprio; rate limiter único em `RateLimitingExtensions`); timeout do `/ask` = total do embedding + total do chat + 5 s.
+  - **Testes:** `ChatStub` (HTTP atrás do SDK real, cita o primeiro rótulo do enum) e `EmbeddingStub` com eixo por palavra-tema (`tema...`), que controla a similaridade.
+- **Avaliação (FEAT-010):** `eval/RagApi.Evaluation.Core` (dataset embutido, métricas e relatório; referenciado pelos testes unitários) e `eval/RagApi.Evaluation` (console manual: Testcontainers + `WebApplicationFactory<Program>` contra o provedor real, chave via user-secrets `ragapi-evaluation`).
+  - Dois passes por pergunta: `AskService.RetrieveAsync` (mesmo caminho do `/ask`) para Hit@k, MRR e varredura do limiar, e `POST /ask` para abstenção, citações e o juiz (`Microsoft.Extensions.AI.Evaluation.Quality` 10.11.1).
+  - O teto de custo é checado antes da primeira chamada paga.
+  - Saída em `eval/results/` (git-ignorada).
+  - Linha de base de 2026-12-14 em `docs/evaluation.md`: tudo em 100%. O `MinSimilarity` só barra perguntas fora do tema (as "quase" respondíveis têm score de 0,54 a 0,67); quem recusa é o contrato de saída. Por isso ficou em 0,30.
+  - Detalhes de execução:
+    - o console troca o diretório atual para o bin, porque o `WebApplicationFactory` lê o `MvcTestingAppManifest.json` relativo ao cwd;
+    - os PDFs usam uma TrueType do sistema, porque o Standard14 do PdfPig não tem acentos.
+- **Runtime:** imagem `aspnet:10.0-noble-chiseled` não-root (uid 1654), porta 8080. Compose local: API em `127.0.0.1:${API_PORT}` como role `ragapi_app` (não-superuser, dono do schema, criado por `deploy/db/init.sql`), senhas em arquivos `./secrets/` (git-ignorada) como Compose secrets de arquivo (secrets via `environment:` falham com rootfs read-only), `Gss Encryption Mode=Disable` (chiseled sem libgssapi), `mem_limit: 1g`, `cpus: 2`, `pids_limit: 256` e `init: true` na API, com `DOTNET_GCHeapHardLimit=0x10000000` (256 MB): a API não sobe se o heap dela mais 2 workers não couberem no cgroup, rootfs read-only, `pgvector/pgvector:0.8.4-pg18` sem porta no host, volume em `/var/lib/postgresql`. Imagens fixadas por tag + digest.
+- **Produção (FEAT-012):** `deploy/docker-compose.yml` espelha o compose local, com as diferenças: imagem do GHCR por digest, `name: ragapi-prod`, `AllowedHosts` só do domínio, rotação de log e `cpus: 1.5`. NGINX do host com TLS e HSTS; detalhes em `.memory-bank/ops/deploy.md` e `docs/deploy.md`.
+- **Contexto de build (FEAT-009, I21):** `.dockerignore` é lista de permissão: só `global.json`, `NuGet.config`, `Directory.*.props` e, em `src/`, `*.cs`, `*.csproj`, `packages.lock.json`, `appsettings.json` e `appsettings.Development.json`. Arquivo novo que o Dockerfile copie precisa ser liberado. Padrões de diretório usam `**/x/**` (com `!` dentro de `src/`, `**/x/` não re-exclui os arquivos internos). Não criar `Dockerfile.dockerignore`, que teria precedência.
+- **CI (FEAT-005):** `ci.yml` roda em PR, em push na `main` e semanalmente (seg 06:00 UTC).
+  - Jobs:
+    - `build-test` (NuGetAudit é erro);
+    - `docker-build` + Trivy (HIGH/CRITICAL com correção falham);
+    - `gitleaks` (histórico completo, `--redact`; exceções só em `.gitleaks.toml`, por regra + arquivo + frase). A config é lida da branch base (`origin/main`), não da árvore do PR, então mudar o allowlist só vale depois do merge;
+    - `codeql` (C#, `security-extended`, único com `security-events: write`);
+    - `dependency-review` (só PR; para NuGet com CPM o controle efetivo é o NuGetAudit).
+  - Trivy e gitleaks rodam como containers por digest (sem socket do Docker, sem token, gitleaks com `--network none`). O Dependabot **não** atualiza esses digests: atualizar à mão nos dois workflows.
+  - `concurrency` inclui `event_name`; só PR cancela execução anterior.
+- **Publish:** `publish.yml` via `workflow_run` do `ci` concluído com sucesso, por push na `main` do próprio repo.
+  - Faz build no `head_sha` (nunca `github.sha`) e roda Trivy de novo antes do push.
+  - Publica `ghcr.io/brunosaliba/dotnet-rag-api/api:<sha>`, sem sobrescrever se a tag já existir.
+  - `:latest` é um retag remoto do digest, só se o `head_sha` ainda for o HEAD da `main`. Digest no job summary.
+  - Merges em rajada podem deixar um commit intermediário sem tag `<sha>` (o GitHub cancela o run pendente mais antigo); a `latest` continua correta.
+  - Único job com `packages: write`; `GITHUB_TOKEN` via `--password-stdin`, `docker logout` ao final.
+- Actions fixadas por SHA; Dependabot para nuget, docker, docker-compose e actions, sem majors.
+- Secret scanning e push protection do GitHub ativos.
+- Pendências humanas (2026-12-13): a `main` não tem branch protection, as Dependabot security updates estão desligadas e o pacote GHCR nasce privado.

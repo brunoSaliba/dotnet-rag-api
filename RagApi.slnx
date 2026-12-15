@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/eval/">
+    <Project Path="eval/RagApi.Evaluation.Core/RagApi.Evaluation.Core.csproj" />
+    <Project Path="eval/RagApi.Evaluation/RagApi.Evaluation.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/RagApi.Api/RagApi.Api.csproj" />
+    <Project Path="src/RagApi.Application/RagApi.Application.csproj" />
+    <Project Path="src/RagApi.Infrastructure/RagApi.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RagApi.IntegrationTests/RagApi.IntegrationTests.csproj" />
+    <Project Path="tests/RagApi.UnitTests/RagApi.UnitTests.csproj" />
+  </Folder>
+</Solution>

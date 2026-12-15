@@ -1,0 +1,103 @@
+# Produção na VPS (FEAT-012): API + PostgreSQL com pgvector, atrás do NGINX do host.
+# Espelha o docker-compose.yml da raiz (ambiente local); mudanças de hardening devem ir para os dois.
+# Diferenças: imagem do GHCR por digest (sem build), nome de projeto fixo, AllowedHosts,
+# rotação de log e cpus 1.5 (host compartilhado).
+# Uso (em /opt/dotnet-rag-api/deploy): veja docs/deploy.md. Arquivos fora do Git: .env, secrets/,
+# docker-compose.override.yml (chaves de API extras).
+
+# Nome fixo: sem ele o projeto se chamaria "deploy" (colisão com outros projetos do host). Diferente de
+# "dotnet-rag-api", que é o nome que o compose local ganharia se rodado na raiz do clone na VPS.
+name: ragapi-prod
+
+x-logging: &logging
+  # Sem limite, o json-file cresce até encher o disco do host compartilhado.
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  api:
+    # Só o digest publicado pelo publish.yml (CI + Trivy). Rollback = digest anterior no .env.
+    image: ghcr.io/brunosaliba/dotnet-rag-api/api@${API_IMAGE_DIGEST:?defina API_IMAGE_DIGEST (sha256:...) no .env}
+    pull_policy: always
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # Defesa em profundidade contra Host forjado (I37). A verificação pelo loopback usa -H 'Host: <domínio>'.
+      AllowedHosts: "${API_DOMAIN:?defina API_DOMAIN no .env}"
+      ConnectionStrings__Postgres: "Host=db;Port=5432;Database=${POSTGRES_DB:?defina POSTGRES_DB no .env};Username=ragapi_app;Gss Encryption Mode=Disable"
+      Database__ApplyMigrationsOnStartup: "true"
+      DOTNET_GCHeapHardLimit: "0x10000000"
+      Ai__Provider: ${AI_PROVIDER:-OpenAI}
+      Ai__EmbeddingModel: ${AI_EMBEDDING_MODEL:-text-embedding-3-small}
+      Ai__ChatModel: ${AI_CHAT_MODEL:-gpt-4o-mini}
+      Ai__ChatTemperature: ${AI_CHAT_TEMPERATURE-0}
+      Ai__Endpoint: ${AI_ENDPOINT:-}
+      # NGINX no host chega pelo gateway da rede abaixo (I10/I36). Obrigatório em produção.
+      Network__KnownProxies__0: ${TRUSTED_PROXY:?defina TRUSTED_PROXY (gateway da subnet, ex. 172.30.80.1) no .env}
+      Auth__ApiKeys__0__Id: default
+      Auth__ApiKeys__0__Hash: ${API_KEY_HASH:?gere uma chave de API (README) e defina API_KEY_HASH no .env}
+      Auth__ApiKeys__0__Scopes__0: read
+      Auth__ApiKeys__0__Scopes__1: write
+    secrets:
+      - source: db_app_password
+        target: Database__Password
+      - source: ai_api_key
+        target: Ai__ApiKey
+    ports:
+      - "127.0.0.1:${API_PORT:?defina API_PORT no .env}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    cpus: "1.5"
+    pids_limit: 256
+    init: true
+    logging: *logging
+    restart: unless-stopped
+    # Sem healthcheck: a imagem chiseled não tem shell nem curl. Verificação externa de /health/ready (docs/deploy.md).
+
+  db:
+    image: pgvector/pgvector:0.8.4-pg18@sha256:212765b63c1462883de295c4c415edcd22191b8d8d46853e86ad05d4b577a4cb
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?defina POSTGRES_DB no .env}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:?defina POSTGRES_ADMIN_USER no .env}
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_admin_password
+    secrets:
+      - db_admin_password
+      - db_app_password
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      start_period: 10s
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging: *logging
+    restart: unless-stopped
+    # Sem "ports": o Postgres só existe na rede interna (I32).
+
+# Bind mounts: preservam dono e modo do host (dono por arquivo em docs/deploy.md).
+secrets:
+  db_admin_password:
+    file: ./secrets/db_admin_password
+  db_app_password:
+    file: ./secrets/db_app_password
+  ai_api_key:
+    file: ./secrets/ai_api_key
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${COMPOSE_SUBNET:-172.30.80.0/24}
+
+volumes:
+  pgdata:

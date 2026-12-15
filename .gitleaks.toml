@@ -1,0 +1,16 @@
+# Configuração do gitleaks (CI: job gitleaks em .github/workflows/ci.yml).
+# Mantém todas as regras padrão; só adiciona exceções pontuais e justificadas.
+title = "dotnet-rag-api"
+
+[extend]
+useDefault = true
+
+# Falso positivo: a regra generic-api-key casa a prosa "secret rotation, DNS/firewall/IAM"
+# do protocolo. Exceção restrita a essa regra, a esse arquivo e a essa frase (condition AND).
+[[allowlists]]
+description = "Prosa do protocolo em production-change.md"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^\.ai/workflows/production-change\.md$''']
+regexes = ['''production secret rotation, DNS/firewall/IAM change''']

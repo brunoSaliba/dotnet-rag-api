@@ -1,0 +1,97 @@
+{
+  "schema_version": 4,
+  "id": "PROJ-000",
+  "title": "API RAG .NET para perguntas sobre documentos PDF",
+  "track": "PROJECT",
+  "complexity": 5,
+  "phase": "implementation",
+  "blocked": false,
+  "block_reason": null,
+  "security": {
+    "risk": "high",
+    "security_sensitive": true,
+    "threat_model_required": true,
+    "security_review_required": true
+  },
+  "effects": {
+    "repo_write": true,
+    "external_write": false,
+    "production_change": false,
+    "destructive": false,
+    "security_sensitive": true
+  },
+  "gates": {
+    "definition": {
+      "status": "not_required",
+      "approved_by": null,
+      "approved_at": null
+    },
+    "plan": {
+      "status": "approved",
+      "approved_by": "Bruno Saliba",
+      "approved_at": "2026-12-12T21:40:02+00:00"
+    },
+    "security": {
+      "status": "not_required",
+      "approved_by": null,
+      "approved_at": null
+    },
+    "production": {
+      "status": "not_required",
+      "approved_by": null,
+      "approved_at": null
+    }
+  },
+  "repo_write_scope": [
+    "src/**",
+    "tests/**",
+    "RagApi.slnx",
+    "global.json",
+    "Directory.Build.props",
+    "Directory.Packages.props",
+    "Dockerfile",
+    ".dockerignore",
+    "docker-compose.yml",
+    ".env.example",
+    ".github/workflows/ci.yml",
+    ".github/workflows/publish.yml",
+    ".github/dependabot.yml",
+    "README.md",
+    ".gitignore",
+    ".editorconfig",
+    "NuGet.config",
+    ".config/dotnet-tools.json",
+    ".memory-bank/**",
+    ".tasks/PROJ-000-init/**"
+  ],
+  "external_actions": {
+    "allowed": [],
+    "evidence": []
+  },
+  "continuity": {
+    "last_agent": "claude-opus-5-5",
+    "current_unit": "Fatia 0 - scaffold",
+    "next_action": "Push e PR da fatia 0; depois fatia 1 (persistencia com pgvector)",
+    "last_checkpoint": "001-checkpoint.json",
+    "last_checkpoint_at": "2026-12-12T22:20:04+00:00",
+    "last_handoff_at": null
+  },
+  "status": {
+    "product": "completed",
+    "specification": "completed",
+    "architecture": "completed",
+    "artifact_review": "completed",
+    "threat_model": "completed",
+    "planning": "completed",
+    "implementation": "completed",
+    "testing": "completed",
+    "verification": "completed",
+    "code_review": "completed",
+    "security_review": "completed",
+    "retrospective": "not_required",
+    "production_plan": "not_required",
+    "production_verification": "not_required"
+  },
+  "created_at": "2026-12-12T21:24:07+00:00",
+  "updated_at": "2026-12-12T22:20:46+00:00"
+}

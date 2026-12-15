@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <UserSecretsId>ragapi-api</UserSecretsId>
+    <!-- A imagem chiseled não tem ICU. Fixado no runtimeconfig, e não só no ENV da imagem, porque o worker de PDF
+         roda com o ambiente apagado (I13). -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RagApi.Application\RagApi.Application.csproj" />
+    <ProjectReference Include="..\RagApi.Infrastructure\RagApi.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+  </ItemGroup>
+
+</Project>

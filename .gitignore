@@ -1,0 +1,40 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+secrets/
+# Chaves de API extras na VPS (hashes): nunca versionar (docs/deploy.md)
+deploy/docker-compose.override.yml
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Python protocol tooling
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Common build outputs
+bin/
+obj/
+node_modules/
+dist/
+build/
+coverage/
+
+# .NET
+.vs/
+*.user
+TestResults/
+
+# Avaliação do RAG (FEAT-010, I25): respostas e notas do juiz ficam só na máquina local
+eval/results/

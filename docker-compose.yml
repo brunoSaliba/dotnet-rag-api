@@ -1,0 +1,107 @@
+# Ambiente local: API + PostgreSQL com pgvector.
+# Segurança:
+#   - I9: portas só em 127.0.0.1; o Postgres não é publicado no host.
+#   - I11: a API conecta como ragapi_app (não-superuser), criado por deploy/db/init.sql.
+#   - Senhas como Compose secrets (arquivos em ./secrets montados em /run/secrets), não como variáveis de ambiente.
+# Uso: copie .env.example para .env, crie os arquivos de senha em ./secrets (ver .env.example)
+# e rode `docker compose up --build`.
+# Produção: deploy/docker-compose.yml espelha este arquivo (FEAT-012); mudanças de hardening devem ir para os dois.
+
+services:
+  api:
+    build: .
+    image: ragapi:local
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      # Sem senha aqui: ela vem do secret Database__Password (lido com AddKeyPerFile).
+      ConnectionStrings__Postgres: "Host=db;Port=5432;Database=${POSTGRES_DB:?defina POSTGRES_DB no .env};Username=ragapi_app;Gss Encryption Mode=Disable"
+      Database__ApplyMigrationsOnStartup: "true"
+      # Teto do heap da API (hex: 256 MB). Sobra espaço no mem_limit para 2 workers de PDF (192 MB de heap cada);
+      # a API confere essa conta no startup e não sobe se ela não fechar.
+      DOTNET_GCHeapHardLimit: "0x10000000"
+      # Provedor de IA (FEAT-006). A chave não fica aqui: vem do secret Ai__ApiKey.
+      Ai__Provider: ${AI_PROVIDER:-OpenAI}
+      Ai__EmbeddingModel: ${AI_EMBEDDING_MODEL:-text-embedding-3-small}
+      Ai__ChatModel: ${AI_CHAT_MODEL:-gpt-4o-mini}
+      # Vazio = não enviar temperature (modelos de raciocínio a recusam).
+      Ai__ChatTemperature: ${AI_CHAT_TEMPERATURE-0}
+      Ai__Endpoint: ${AI_ENDPOINT:-}
+      # FEAT-008 (I10, D21): IP do proxy cujo X-Forwarded-For vale. Vazio = vale o IP da conexão. Atrás do NGINX do
+      # host, use o gateway da rede abaixo (172.30.80.1); sem isso, todos os clientes dividem o mesmo limite.
+      Network__KnownProxies__0: ${TRUSTED_PROXY:-}
+      # FEAT-011: chave de API "default" (read + write). Só o SHA-256 (gere com o comando do README); sem ele o Compose
+      # recusa subir. Mais chaves: Auth__ApiKeys__1__* num docker-compose.override.yml.
+      Auth__ApiKeys__0__Id: default
+      Auth__ApiKeys__0__Hash: ${API_KEY_HASH:?gere uma chave de API (README) e defina API_KEY_HASH no .env}
+      Auth__ApiKeys__0__Scopes__0: read
+      Auth__ApiKeys__0__Scopes__1: write
+    secrets:
+      # Bind mount de arquivo: com rootfs read-only, é a única origem de secret que o Compose aceita.
+      - source: db_app_password
+        target: Database__Password
+      - source: ai_api_key
+        target: Ai__ApiKey
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    # Hardening: sistema de arquivos só leitura, sem capabilities e sem escalada de privilégio.
+    read_only: true
+    tmpfs:
+      # Tamanho fixo: tmpfs conta no mem_limit; aqui caem os uploads que o leitor multipart bufferiza em disco.
+      - /tmp:size=64m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # FEAT-003 (D9 b): o parse de PDF roda em processos filhos (até 2). Conta: API 256 MB de heap + 192 MB
+    # (runtime, nativo, tmpfs) + 2 x (192 MB de heap + 64 MB) = 960 MB. O worker tem oom_score_adj 1000 e nice 10:
+    # perde da API no OOM killer e na disputa pela cota de CPU (que é do container inteiro).
+    mem_limit: 1g
+    cpus: "2"
+    # Threads contam como pids: a API usa dezenas, cada worker ~20. Contém fork bomb após um RCE no worker.
+    pids_limit: 256
+    # PID 1 mínimo que colhe processos órfãos (workers cujo pai morreu).
+    init: true
+    restart: unless-stopped
+
+  db:
+    image: pgvector/pgvector:0.8.4-pg18@sha256:212765b63c1462883de295c4c415edcd22191b8d8d46853e86ad05d4b577a4cb
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?defina POSTGRES_DB no .env}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:?defina POSTGRES_ADMIN_USER no .env}
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_admin_password
+    secrets:
+      - db_admin_password
+      - db_app_password
+    volumes:
+      # Postgres 18+ usa /var/lib/postgresql como raiz dos dados.
+      - pgdata:/var/lib/postgresql
+      - ./deploy/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      # -h força TCP: durante o init.sql o servidor temporário só escuta no socket unix.
+      start_period: 10s
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+# Arquivos fora do Git (secrets/ está no .gitignore). Crie-os conforme o .env.example.
+secrets:
+  db_admin_password:
+    file: ./secrets/db_admin_password
+  db_app_password:
+    file: ./secrets/db_app_password
+  # Sem este arquivo o compose não sobe, e a API não inicia sem chave (fail fast).
+  ai_api_key:
+    file: ./secrets/ai_api_key
+
+# Subnet fixa: o gateway (por onde o NGINX do host chega à API) fica previsível para o TRUSTED_PROXY.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${COMPOSE_SUBNET:-172.30.80.0/24}
+
+volumes:
+  pgdata:

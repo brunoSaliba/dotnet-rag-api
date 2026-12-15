@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "checkpoint": "001-checkpoint",
+  "task_id": "FEAT-006",
+  "created_at": "2026-12-13T20:15:08+00:00",
+  "agent": "claude-code",
+  "phase": "implementation",
+  "current_unit": null,
+  "next_action": "Push e PR após PR #5 (rebase em main)",
+  "summary": "FEAT-006 implementada: embeddings OpenAI/Azure com resiliência, ingestão ponta a ponta, GET/DELETE; revisões de código e segurança aplicadas",
+  "completed": [],
+  "in_progress": [],
+  "decisions": [],
+  "known_issues": [],
+  "verification": [
+    "67 unit + 78 integração verdes"
+  ],
+  "workflow_snapshot": {
+    "gates": {
+      "definition": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "plan": {
+        "status": "approved",
+        "approved_by": "Bruno Saliba",
+        "approved_at": "2026-12-13T20:00:57+00:00"
+      },
+      "security": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "production": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    "status": {
+      "product": "not_required",
+      "specification": "not_required",
+      "architecture": "completed",
+      "artifact_review": "completed",
+      "threat_model": "completed",
+      "planning": "completed",
+      "implementation": "completed",
+      "testing": "pending",
+      "verification": "not_required",
+      "code_review": "pending",
+      "security_review": "pending",
+      "retrospective": "not_required",
+      "production_plan": "not_required",
+      "production_verification": "not_required"
+    },
+    "repo_write_scope": [
+      "src/**",
+      "tests/**",
+      "Directory.Packages.props",
+      "docker-compose.yml",
+      ".env.example",
+      ".memory-bank/**",
+      ".tasks/FEAT-006-provedores-de-ia-e-ingest-o-ponta-a-ponta-fatia-4-do-proj-000/**"
+    ],
+    "external_actions_allowed": [],
+    "blocked": false,
+    "block_reason": null
+  },
+  "git": {
+    "git_available": true,
+    "branch": "feature/FEAT-006-provedores-ia-ingestao",
+    "head": "e0564816a4017ed7d3992956e78451c77ff107ab",
+    "working_tree": "dirty",
+    "changed_files": [
+      ".env.example",
+      ".memory-bank/system/architecture.md",
+      ".tasks/FEAT-006-provedores-de-ia-e-ingest-o-ponta-a-ponta-fatia-4-do-proj-000/plan.md",
+      ".tasks/FEAT-006-provedores-de-ia-e-ingest-o-ponta-a-ponta-fatia-4-do-proj-000/review.md",
+      "src/RagApi.Api/AiProviderExceptionHandler.cs",
+      "src/RagApi.Api/Endpoints/DocumentsEndpoints.cs",
+      "src/RagApi.Application/Abstractions/IDocumentRepository.cs",
+      "src/RagApi.Infrastructure/Ai/AiServiceCollectionExtensions.cs",
+      "src/RagApi.Infrastructure/Ai/EmbeddingOrderHandler.cs",
+      "src/RagApi.Infrastructure/Ai/ProviderErrorMappingEmbeddingGenerator.cs",
+      "src/RagApi.Infrastructure/Persistence/DocumentRepository.cs",
+      "tests/RagApi.IntegrationTests/Documents/IngestionTests.cs",
+      "tests/RagApi.IntegrationTests/Documents/UploadDocumentTests.cs",
+      "tests/RagApi.IntegrationTests/Infrastructure/EmbeddingStub.cs"
+    ],
+    "untracked_files": [
+      "src/RagApi.Infrastructure/Ai/EmbeddingOrderHandler.cs"
+    ],
+    "working_tree_fingerprint": "4f5cc0944e5dab2a5953bbf3d0de66418327ef42f4faecc0b6c37d3cc8031af9"
+  }
+}

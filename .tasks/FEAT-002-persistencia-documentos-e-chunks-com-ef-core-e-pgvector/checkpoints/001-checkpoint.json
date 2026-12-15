@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "checkpoint": "001-checkpoint",
+  "task_id": "FEAT-002",
+  "created_at": "2026-12-12T23:10:23+00:00",
+  "agent": "claude-code",
+  "phase": "implementation",
+  "current_unit": null,
+  "next_action": null,
+  "summary": null,
+  "completed": [],
+  "in_progress": [],
+  "decisions": [],
+  "known_issues": [],
+  "verification": [],
+  "workflow_snapshot": {
+    "gates": {
+      "definition": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "plan": {
+        "status": "approved",
+        "approved_by": "Bruno Saliba",
+        "approved_at": "2026-12-12T22:53:40+00:00"
+      },
+      "security": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      },
+      "production": {
+        "status": "not_required",
+        "approved_by": null,
+        "approved_at": null
+      }
+    },
+    "status": {
+      "product": "not_required",
+      "specification": "not_required",
+      "architecture": "not_required",
+      "artifact_review": "completed",
+      "threat_model": "completed",
+      "planning": "completed",
+      "implementation": "completed",
+      "testing": "completed",
+      "verification": "not_required",
+      "code_review": "completed",
+      "security_review": "completed",
+      "retrospective": "not_required",
+      "production_plan": "not_required",
+      "production_verification": "not_required"
+    },
+    "repo_write_scope": [
+      "src/**",
+      "tests/**",
+      "RagApi.slnx",
+      "Directory.Packages.props",
+      ".config/dotnet-tools.json",
+      "docker-compose.yml",
+      ".env.example",
+      ".memory-bank/**",
+      ".tasks/FEAT-002-persistencia-documentos-e-chunks-com-ef-core-e-pgvector/**",
+      "deploy/db/init.sql"
+    ],
+    "external_actions_allowed": [],
+    "blocked": false,
+    "block_reason": null
+  },
+  "git": {
+    "git_available": true,
+    "branch": "feature/FEAT-002-persistencia-pgvector",
+    "head": "eccc5dcdd2599bf3dd04f4a169e87f9fe43e0691",
+    "working_tree": "dirty",
+    "changed_files": [
+      ".env.example",
+      ".memory-bank/system/architecture.md",
+      ".tasks/FEAT-002-persistencia-documentos-e-chunks-com-ef-core-e-pgvector/review.md",
+      "docker-compose.yml",
+      "src/RagApi.Application/Domain/Document.cs",
+      "src/RagApi.Infrastructure/DependencyInjection.cs",
+      "src/RagApi.Infrastructure/Persistence/DocumentRepository.cs"
+    ],
+    "untracked_files": [],
+    "working_tree_fingerprint": "77c072c9cb397deb5a1f7f750e961c6135d07c15289226e2eb50d558bb32f075"
+  }
+}

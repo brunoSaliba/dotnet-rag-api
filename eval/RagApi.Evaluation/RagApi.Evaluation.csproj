@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- D27: avaliação offline, rodada à mão contra o provedor real. Não tem testes e não entra na imagem. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- I22: a chave vem daqui (dotnet user-secrets) ou de variável de ambiente, nunca de arquivo versionado. -->
+    <UserSecretsId>ragapi-evaluation</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RagApi.Evaluation.Core\RagApi.Evaluation.Core.csproj" />
+    <!-- A API inteira em processo; o worker de PDF (dotnet exec RagApi.Api.dll) acha runtimeconfig/deps nesta pasta bin. -->
+    <ProjectReference Include="..\..\src\RagApi.Api\RagApi.Api.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Extensions.AI.Evaluation.Quality" />
+    <PackageReference Include="PdfPig" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+
+</Project>
